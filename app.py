@@ -35,18 +35,31 @@ def start_attendance(cursor, conn):
     students = operations.take_attendance(cursor)
     student_info = []
     d_status = {"P": "present" , "A" : "absent"}
+    c_present = 0
+    c_absent = 0
     try:
         for student in students :
             while True:
-                status = input(f"please enter the status of {student[1]}").upper()
-                if status in d_status:
-                    student_info.append((student[0] , final_date, d_status[status]))
+                status = input(f"please enter the status of {student[1]}\n").upper()
+                if status == "P":
+                    c_present += 1
+                    student_info.append((student[0] , final_date, d_status["P"]))
                     break
+                elif status == "A":
+                    c_absent += 1
+                    student_info.append((student[0] , final_date, d_status["A"]))
+                    break
+                else:
+                    print("invalid input, please enter P for present, A for absent")
         operations.save_attendance_bulk(cursor,conn, student_info)
-    except:
-        print("invalid input")
-    
-    
+        print(f"""attendance has saved successfully: 
+              present : {c_present}
+              absent : {c_absent}
+              """)
+    except Exception as e:
+        print(f"The real error is: {e}")
+
+
 def show_at_risk_report(cursor, conn):
     print("\n" + "="*50)
     print("List of students at risk (present days < 75 %)")
@@ -62,7 +75,7 @@ def show_at_risk_report(cursor, conn):
         for student in at_risk_students:
             name = student[1]
             present_days = student[3]
-            rate = f"{student[4]:.1f}%"
+            rate = f"{student[4]:.2f}%"
             print(f"{name:<20} | {present_days:<12} | {rate}")
     
     print("="*50 + "\n")
@@ -70,11 +83,12 @@ def show_at_risk_report(cursor, conn):
 print("welcome to students tracker")
 print("""
       Choose the operation that you need :
-        1- add student
-        2- take attendance
-        3- report of all students
-        4- display at risk student report 
-        5- exit the programm 
+        1- Add student
+        2- Take attendance
+        3- Report of all students
+        4- Display at risk student report 
+        5- Get report for one student
+        6- Exit the programm 
       """)
 
 operation = {
@@ -82,7 +96,8 @@ operation = {
     "2": start_attendance,
     "3": operations.get_student_report,
     "4": show_at_risk_report,
-    "5": operations.exit_the_programm
+    "5": operations.get_report_for_one_student,
+    "6": operations.exit_the_programm
 }
 
 while True:

@@ -114,6 +114,39 @@ def get_student_at_risk(cursor):
     result = cursor.fetchall()
     return result
 
+""" get a report for one student like(id,name,total_days,rate) """
+def get_report_for_one_student(cursor, student_id):
+    while True:
+        try:
+            student_id = input("please enter student ID :\n")
+
+            query = """
+                    SELECT 
+                    S.student_id, 
+                    S.full_name,
+                    COUNT(A.attendance_id) AS total_days,
+                    SUM(CASE WHEN A.status = 'Present' THEN 1 ELSE 0 END) AS present_days,
+                    (SUM(CASE WHEN A.status = 'Present' THEN 1 ELSE 0 END) * 100.0) / 
+                    NULLIF(COUNT(A.attendance_id), 0) AS attendance_rate
+                    FROM tracker.student S
+                    LEFT JOIN tracker.attendance A ON S.student_id = A.student_id
+                    WHERE S.student_id = ?
+                    GROUP BY S.student_id, S.full_name;  
+                """
+                
+            result = cursor.execute(query,student_id)
+            result = cursor.fetchone()
+            print(f"""
+                  Student Id - {result[0]}
+                  Student name - {result[1]}
+                  Total days - {result[2]}
+                  Attendance_rate {result[3]}
+                  """)
+            break
+        except Exception as e :
+            print(f"the real error is {e}")
+
+
 def exit_the_programm (cuesor,conn):
     conn.close()
     sys.exit()
